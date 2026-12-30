@@ -62,6 +62,10 @@ module.exports = Player = Character.extend({
                     defaultWeapon = message[3];
                 
                 var finishEnterGame = function(armor, weapon) {
+                    if(self.server.playerCount >= self.server.maxPlayers) {
+                        self.connection.close("World is full");
+                        return;
+                    }
                     self.equipArmor(armor);
                     self.equipWeapon(weapon);
                     self.orientation = Utils.randomOrientation();

@@ -160,10 +160,10 @@ WS.MultiVersionWebsocketServer = Server.extend({
                 var wsConnection = request.accept(protocol, request.origin);
                 var c = new WS.worlizeWebSocketConnection(self._createId(), wsConnection, self);
                 
+                self.addConnection(c);
                 if(self.connection_callback) {
                     self.connection_callback(c);
                 }
-                self.addConnection(c);
             } catch(e) {
                 if(typeof log !== "undefined" && log.error) {
                     log.error("WebSocket request error: " + e.toString());
