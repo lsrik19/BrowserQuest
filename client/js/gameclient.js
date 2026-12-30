@@ -2,10 +2,11 @@
 define(['player', 'entityfactory', 'lib/bison'], function(Player, EntityFactory, BISON) {
 
     var GameClient = Class.extend({
-        init: function(host, port) {
+        init: function(host, port, path) {
             this.connection = null;
             this.host = host;
             this.port = port;
+            this.path = path || "/";
     
             this.connected_callback = null;
             this.spawn_callback = null;
@@ -45,7 +46,14 @@ define(['player', 'entityfactory', 'lib/bison'], function(Player, EntityFactory,
         },
         
         connect: function(dispatcherMode) {
-            var url = "ws://"+ this.host +":"+ this.port +"/",
+            var isSecure = (typeof window !== "undefined" && window.location && window.location.protocol === "https:") || String(this.port) === "443",
+                protocol = isSecure ? "wss://" : "ws://",
+                path = this.path || "/",
+                omitPort = !this.port || (isSecure && String(this.port) === "443") || (!isSecure && String(this.port) === "80"),
+                portPart = omitPort ? "" : (":" + this.port),
+                normalizedPath = path.charAt(0) === "/" ? path : ("/" + path),
+                baseUrl = /^wss?:\/\//.test(this.host) ? (this.host + portPart) : (protocol + this.host + portPart),
+                url = baseUrl + normalizedPath,
                 self = this;
             
             log.info("Trying to connect to server : "+url);
@@ -61,7 +69,7 @@ define(['player', 'entityfactory', 'lib/bison'], function(Player, EntityFactory,
                     var reply = JSON.parse(e.data);
 
                     if(reply.status === 'OK') {
-                        self.dispatched_callback(reply.host, reply.port);
+                        self.dispatched_callback(reply.host || self.host, reply.port || self.port, reply.path);
                     } else if(reply.status === 'FULL') {
                         alert("BrowserQuest is currently at maximum player population. Please retry later.");
                     } else {

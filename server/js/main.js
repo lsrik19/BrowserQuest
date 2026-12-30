@@ -7,6 +7,28 @@ var fs = require('fs'),
 
 
 function main(config) {
+    if(process.env.PORT) {
+        var envPort = parseInt(process.env.PORT, 10);
+        if(!isNaN(envPort) && envPort > 0) {
+            config.port = envPort;
+        }
+    }
+    if(process.env.NB_PLAYERS_PER_WORLD) {
+        var envMaxPlayers = parseInt(process.env.NB_PLAYERS_PER_WORLD, 10);
+        if(!isNaN(envMaxPlayers) && envMaxPlayers > 0) {
+            config.nb_players_per_world = envMaxPlayers;
+        }
+    }
+    if(process.env.NB_WORLDS) {
+        var envWorlds = parseInt(process.env.NB_WORLDS, 10);
+        if(!isNaN(envWorlds) && envWorlds > 0) {
+            config.nb_worlds = envWorlds;
+        }
+    }
+    if(process.env.DEBUG_LEVEL) {
+        config.debug_level = process.env.DEBUG_LEVEL;
+    }
+
     var ws = require("./ws"),
         WorldServer = require("./worldserver"),
         Log = require('log'),
@@ -51,7 +73,12 @@ function main(config) {
             metrics.getOpenWorldCount(function(open_world_count) {
                 // choose the least populated world among open worlds
                 world = _.min(_.first(worlds, open_world_count), function(w) { return w.playerCount; });
-                connect();
+                if(world && world.playerCount < config.nb_players_per_world) {
+                    connect();
+                } else {
+                    log.info("All worlds are full, rejecting connection.");
+                    connection.close("All worlds are full");
+                }
             });
         }
         else {
@@ -59,8 +86,13 @@ function main(config) {
             world = _.detect(worlds, function(world) {
                 return world.playerCount < config.nb_players_per_world;
             });
-            world.updatePopulation();
-            connect();
+            if(world) {
+                world.updatePopulation();
+                connect();
+            } else {
+                log.info("All worlds are full, rejecting connection.");
+                connection.close("All worlds are full");
+            }
         }
     });
 
